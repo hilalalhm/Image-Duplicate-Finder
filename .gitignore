@@ -1,0 +1,7 @@
+_duplicates/
+hash_db.json
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
