@@ -14,6 +14,8 @@ The tool scans images in a folder and its subfolders, compares their visual simi
 * 📊 Progress bar powered by `tqdm`
 * 🔄 Automatically updates the hash database
 * 🗂️ Scans subfolders recursively
+* 🏆 Keeps the highest-resolution file and moves the weaker copies
+* 👀 `--dry-run` mode to preview duplicates without moving anything
 
 ## 📦 Supported Image Formats
 
@@ -49,21 +51,37 @@ pip install -r requirements.txt
 
 ## ▶️ Usage
 
-Place `dupe.py` inside the folder containing the images you want to scan.
+Place `picdupe.py` inside the folder containing the images you want to scan.
 
 Then run:
 
 ```bash
-python dupe.py
+python picdupe.py
 ```
 
-The script will automatically scan the directory where `dupe.py` is located, including its subfolders.
+The script will automatically scan the directory where `picdupe.py` is located, including its subfolders.
+
+You can also scan another folder and tune settings via CLI options:
+
+```bash
+python picdupe.py --folder "C:\MyPictures" --threshold 4 --dry-run
+```
+
+Available options:
+
+```text
+--folder PATH       Folder gambar yang akan discan (default: folder skrip)
+--threshold N       Ambang kemiripan; lebih kecil = lebih ketat (default: 5)
+--hash-size N       Ukuran perceptual hash (default: 8)
+--dry-run           Preview saja, tanpa memindahkan/menyimpan apa pun
+--no-keep-best      Simpan file yang pertama ditemui, bukan yang beresolusi terbaik
+```
 
 ### Example
 
 ```text
 Images/
-├── dupe.py
+├── picdupe.py
 ├── photo1.jpg
 ├── photo2.jpg
 ├── photo3.png
@@ -74,7 +92,7 @@ Images/
 Run:
 
 ```bash
-python dupe.py
+python picdupe.py
 ```
 
 Detected duplicate images will be moved to:
@@ -91,20 +109,12 @@ hash_db.json
 
 ## ⚙️ Configuration
 
-You can adjust the similarity settings directly in `dupe.py`:
+All settings are configurable via CLI options (see [Usage](#-usage)):
 
-```python
-HASH_SIZE = 8
-SIMILARITY_THRESHOLD = 5
-```
+- `--threshold N` — how similar two images must be before they are considered duplicates (default: `5`).
+- `--hash-size N` — size of the perceptual hash (default: `8`).
 
-### `HASH_SIZE`
-
-Controls the size of the perceptual hash.
-
-Higher values can provide more hash detail but may increase processing time.
-
-### `SIMILARITY_THRESHOLD`
+### `--threshold`
 
 Controls how similar two images must be before they are considered duplicates.
 
@@ -113,11 +123,14 @@ Lower value  → stricter matching
 Higher value → more tolerant matching
 ```
 
-The default value is:
+The default value is `5`.
 
-```python
-SIMILARITY_THRESHOLD = 5
-```
+### `--hash-size`
+
+Controls the size of the perceptual hash.
+
+Higher values can provide more hash detail but may increase processing time.
+The stored cache is tagged with the hash size used, so changing it automatically recomputes hashes.
 
 ## 🧠 How It Works
 
@@ -156,13 +169,14 @@ to store previously calculated image hashes.
 
 This prevents the program from recalculating hashes for unchanged images during future scans.
 
-The database stores information such as:
+The database stores information such as (paths are stored **relative** to the scanned folder, so the cache stays valid even if the folder is moved):
 
 ```json
 {
   "image.jpg": {
     "hash": "9f0c1e...",
-    "mtime": 1755220000.123
+    "mtime": 1755220000.123,
+    "hash_size": 8
   }
 }
 ```
@@ -174,7 +188,7 @@ The database is automatically updated when files are modified.
 ```text
 Image-Duplicate-Finder/
 │
-├── dupe.py
+├── picdupe.py
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
@@ -190,21 +204,22 @@ Image-Duplicate-Finder/
 ## 📋 Example Output
 
 ```text
-Total images found: 150
+Total gambar ditemukan: 150
 
 Processing: 100%|████████████████████| 150/150
 
-Duplicate: C:\Images\photo_copy.jpg
-Similar to: C:\Images\photo.jpg | difference: 2
+Duplikat: C:\Images\photo_copy.jpg -> C:\Images\_duplicates\photo_copy.jpg | mirip dengan: C:\Images\photo.jpg | selisih: 2
 
-=== COMPLETED ===
-Total duplicates moved: 1
-Database saved: C:\Images\hash_db.json
+=== SELESAI ===
+Total duplikat dipindahkan: 1
+Database tersimpan: C:\Images\hash_db.json
 ```
 
 ## ⚠️ Important Notes
 
 The tool **moves** detected duplicate images instead of deleting them.
+
+By default, when a duplicate is found the tool keeps the **highest-resolution** file and moves the smaller/weaker copy. Use `--no-keep-best` to always keep the first file encountered.
 
 This provides an additional safety layer, allowing you to review the files inside `_duplicates/` before permanently deleting them.
 
